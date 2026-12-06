@@ -254,6 +254,7 @@ function makeEnt(x,y,isPlayer,name){
     wp:null,think:0,target:null,tdist:1e9,react:0,strafe:1,strafeT:0,skill:rnd(0.7,1.25),burstLeft:0,pauseT:0
   };
   if(!isPlayer){
+    e.hp=120; e.maxhp=120;
     var w=pick(['pistol','smg','smg','rifle','shotgun']);
     e.weapon=w; e.mag=WEAPONS[w].mag; e.skill=rnd(0.65,1.15);
   }
@@ -327,8 +328,16 @@ function startGame(){
   var p=openSpot(null);
   player=makeEnt(p.x,p.y,true,'إنت');
   ents.push(player);
+  var bpos=[];
   for(var i=0;i<9;i++){
-    var s=openSpot({x:player.x,y:player.y,d:520});
+    var s=null;
+    for(var t=0;t<60;t++){
+      s=openSpot({x:player.x,y:player.y,d:520});
+      var ok=true;
+      for(var q=0;q<bpos.length;q++){ if(Math.hypot(s.x-bpos[q].x,s.y-bpos[q].y)<400){ ok=false; break; } }
+      if(ok) break;
+    }
+    bpos.push(s);
     ents.push(makeEnt(s.x,s.y,false,'bot'+(i+1)));
   }
   alive=10;
@@ -435,7 +444,7 @@ function shoot(ent,spreadMul){
 
 function damage(e,amount,from){
   if(e.dead) return;
-  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.4;   // bots trade fire slowly so rounds last
+  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.28;   // bots trade fire slowly so rounds last
   e.hp-=amount; e.hitFlash=0.18;
   if(e.isPlayer){ sfxHit(); shake=Math.min(12,shake+3); }
   if(e.hp<=0){
@@ -613,7 +622,7 @@ function updateBot(b,dt){
       var e=ents[i];
       if(e===b||e.dead) continue;
       var d=dist(b,e);
-      if(d<bd&&d<320&&los(b.x,b.y,e.x,e.y)){ bd=d; best=e; }
+      if(d<bd&&d<280&&los(b.x,b.y,e.x,e.y)){ bd=d; best=e; }
     }
     if(best&&b.target!==best) b.react=rnd(0.25,0.6);
     b.target=best; b.tdist=bd;
@@ -645,7 +654,7 @@ function updateBot(b,dt){
   resolve(b);
   if(Math.hypot(b.x-ox,b.y-oy)<0.4&&dl>0.1){ b.strafe*=-1; b.wp=null; b.think=0; }
 
-  if(b.target&&!b.target.dead&&b.react<=0&&b.tdist<320){
+  if(b.target&&!b.target.dead&&b.react<=0&&b.tdist<280){
     b.angle=angTo(b,b.target);
     if(b.pauseT>0){ b.pauseT-=dt; }
     else if(los(b.x,b.y,b.target.x,b.target.y)){
