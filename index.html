@@ -444,7 +444,8 @@ function shoot(ent,spreadMul){
 
 function damage(e,amount,from){
   if(e.dead) return;
-  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.28;   // bots trade fire slowly so rounds last
+  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.28;
+  if(from&&!from.isPlayer&&e.isPlayer) amount*=0.85;   // bots trade fire slowly so rounds last
   e.hp-=amount; e.hitFlash=0.18;
   if(e.isPlayer){ sfxHit(); shake=Math.min(12,shake+3); }
   if(e.hp<=0){
@@ -654,7 +655,7 @@ function updateBot(b,dt){
   resolve(b);
   if(Math.hypot(b.x-ox,b.y-oy)<0.4&&dl>0.1){ b.strafe*=-1; b.wp=null; b.think=0; }
 
-  if(b.target&&!b.target.dead&&b.react<=0&&b.tdist<280){
+  if(b.target&&!b.target.dead&&b.react<=0&&b.tdist<280&&roundT>3){
     b.angle=angTo(b,b.target);
     if(b.pauseT>0){ b.pauseT-=dt; }
     else if(los(b.x,b.y,b.target.x,b.target.y)){
