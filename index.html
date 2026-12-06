@@ -125,7 +125,7 @@ function resize(){
   CW=window.innerWidth; CH=window.innerHeight;
   cvs.width=Math.round(CW*DPR); cvs.height=Math.round(CH*DPR);
   cvs.style.width=CW+'px'; cvs.style.height=CH+'px';
-  S=Math.max(0.55,Math.min(1.25,Math.min(CW,CH)/560));
+  S=Math.max(0.55,Math.min(1.25,Math.min(CW,CH)/520));
 }
 window.addEventListener('resize',resize);
 resize();
@@ -251,7 +251,7 @@ function makeEnt(x,y,isPlayer,name){
     weapon:'pistol',mag:WEAPONS.pistol.mag,reserve:isPlayer?60:9999,reloading:0,cd:0,
     vx:0,vy:0,hitFlash:0,kills:0,
     // bot ai
-    wp:null,think:0,target:null,tdist:1e9,react:0,strafe:1,strafeT:0,skill:rnd(0.7,1.25)
+    wp:null,think:0,target:null,tdist:1e9,react:0,strafe:1,strafeT:0,skill:rnd(0.7,1.25),burstLeft:0,pauseT:0
   };
   if(!isPlayer){
     var w=pick(['pistol','smg','smg','rifle','shotgun']);
@@ -261,8 +261,10 @@ function makeEnt(x,y,isPlayer,name){
 }
 
 function openSpot(minDistFrom){
-  for(var i=0;i<400;i++){
-    var x=rnd(120,WORLD-120),y=rnd(120,WORLD-120);
+  var cx=WORLD/2, cy=WORLD/2, maxR=1150;
+  for(var i=0;i<600;i++){
+    var a=rnd(0,TAU), rr=Math.sqrt(Math.random())*maxR;
+    var x=cx+Math.cos(a)*rr, y=cy+Math.sin(a)*rr;
     if(inWall(x,y,26)) continue;
     if(minDistFrom&&Math.hypot(x-minDistFrom.x,y-minDistFrom.y)<minDistFrom.d) continue;
     return {x:x,y:y};
@@ -610,7 +612,7 @@ function updateBot(b,dt){
       var e=ents[i];
       if(e===b||e.dead) continue;
       var d=dist(b,e);
-      if(d<bd&&d<620&&los(b.x,b.y,e.x,e.y)){ bd=d; best=e; }
+      if(d<bd&&d<360&&los(b.x,b.y,e.x,e.y)){ bd=d; best=e; }
     }
     if(best&&b.target!==best) b.react=rnd(0.25,0.6);
     b.target=best; b.tdist=bd;
@@ -642,10 +644,15 @@ function updateBot(b,dt){
   resolve(b);
   if(Math.hypot(b.x-ox,b.y-oy)<0.4&&dl>0.1){ b.strafe*=-1; b.wp=null; b.think=0; }
 
-  if(b.target&&!b.target.dead&&b.react<=0){
+  if(b.target&&!b.target.dead&&b.react<=0&&b.tdist<360){
     b.angle=angTo(b,b.target);
-    if(b.tdist<WEAPONS[b.weapon].range&&los(b.x,b.y,b.target.x,b.target.y)){
-      shoot(b,2.6/b.skill);
+    if(b.pauseT>0){ b.pauseT-=dt; }
+    else if(los(b.x,b.y,b.target.x,b.target.y)){
+      if(b.burstLeft<=0) b.burstLeft=2+Math.floor(Math.random()*3);
+      if(shoot(b,3.6/b.skill)){
+        b.burstLeft--;
+        if(b.burstLeft<=0) b.pauseT=rnd(0.8,1.6);
+      }
     }
   }else if(dl>0.1){
     b.angle=Math.atan2(dy,dx);
@@ -695,10 +702,10 @@ function draw(){
   var x0=cam.x-hw,x1=cam.x+hw,y0=cam.y-hh,y1=cam.y+hh;
 
   // ground
-  ctx.fillStyle='#2b2b33';
+  ctx.fillStyle='#33383f';
   ctx.fillRect(x0,y0,x1-x0,y1-y0);
   // blocks / sidewalks
-  ctx.fillStyle='#3a3a44';
+  ctx.fillStyle='#454b56';
   for(var cx=0;cx<5;cx++)for(var cy=0;cy<5;cy++){
     ctx.fillRect(cx*CELL+30,cy*CELL+30,BLOCK+20,BLOCK+20);
   }
@@ -716,7 +723,7 @@ function draw(){
   for(var bi2=0;bi2<buildings.length;bi2++){
     var bd2=buildings[bi2];
     if(bd2.x> x1||bd2.x+bd2.w<x0||bd2.y>y1||bd2.y+bd2.h<y0) continue;
-    ctx.fillStyle='#20242b';
+    ctx.fillStyle='#2a2f38';
     ctx.fillRect(bd2.x,bd2.y,bd2.w,bd2.h);
     // roof pattern
     ctx.strokeStyle='rgba(255,255,255,.045)';
@@ -733,7 +740,7 @@ function draw(){
   for(var wi=0;wi<walls.length;wi++){
     var wl=walls[wi];
     if(wl.x>x1||wl.x+wl.w<x0||wl.y>y1||wl.y+wl.h<y0) continue;
-    ctx.fillStyle='#8c8474';
+    ctx.fillStyle='#a29a89';
     ctx.fillRect(wl.x,wl.y,wl.w,wl.h);
     ctx.fillStyle='rgba(255,255,255,.10)';
     ctx.fillRect(wl.x,wl.y,wl.w,Math.min(4,wl.h));
