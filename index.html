@@ -67,6 +67,24 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0b12;
 #overSub{font-size:16px;color:#dee2e6;margin:0 0 4px}
 #overStats{font-size:15px;color:#ffd43b;font-weight:800;margin:0 0 24px;line-height:1.9}
 #rank{font-size:13px;color:#adb5bd;margin-bottom:20px}
+.chars{display:flex;gap:12px;width:100%;max-width:360px;margin:0 0 18px}
+.char{flex:1;pointer-events:auto;background:rgba(255,255,255,.06);border:2px solid rgba(255,255,255,.16);
+  border-radius:16px;padding:14px 10px;color:#fff;font-family:inherit;display:flex;flex-direction:column;
+  align-items:center;gap:6px}
+.char:active{transform:scale(.97);border-color:#ffd43b;background:rgba(255,212,59,.12)}
+.cicon{font-size:34px;line-height:1}
+.cname{font-size:20px;font-weight:900;color:#ffd43b}
+.ctag{font-size:12px;color:#ced4da;font-weight:700;text-align:center}
+.cdesc{font-size:11px;color:#adb5bd;line-height:1.5;text-align:center}
+.hint2{font-size:12px;color:#adb5bd;text-align:center;line-height:1.8}
+#ability{position:absolute;right:18px;bottom:calc(140px + env(safe-area-inset-bottom));
+  width:70px;height:70px;border-radius:50%;pointer-events:auto;display:flex;align-items:center;
+  justify-content:center;text-align:center;font-size:13px;font-weight:900;color:#ffd43b;
+  background:rgba(18,18,30,.82);border:2px solid rgba(255,212,59,.65);line-height:1.1;padding:6px}
+#ability:active{transform:scale(.94)}
+#armorBar{height:7px;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);
+  overflow:hidden;margin-top:4px}
+#armorFill{height:100%;width:0%;background:linear-gradient(90deg,#4dabf7,#74c0fc)}
 </style>
 </head>
 <body>
@@ -82,6 +100,7 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0b12;
     <div id="weaponTxt">المسدس <span id="ammoTxt">12/60</span></div>
     <div id="healthWrap">
       <div id="healthBar"><div id="healthFill"></div></div>
+      <div id="armorBar"><div id="armorFill"></div></div>
       <div id="healthTxt">100</div>
     </div>
   </div>
@@ -91,16 +110,26 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0b12;
 
 <div id="fire">اضرب</div>
 <div id="reload">↻</div>
+<div id="ability">قدرة</div>
 
 <div class="overlay" id="menu">
   <div class="title">شوارع المعركة</div>
-  <p class="sub">إنت لوحدك في حارة مصرية ضد 9. لمّ الأسلحة، استخبى في العمارات، والمنطقة بتضيق كل شوية. آخر واحد واقف يكسب.</p>
-  <div class="howto">
-    <div>🕹️ حرّك بإيدك الشمال في أي حتة على الشمال</div>
-    <div>🔴 زر «اضرب» بيمشي لوحده على أقرب عدو</div>
-    <div>↻ زر السلاح بيعمّر المخزن</div>
+  <p class="sub">اختار شخصيتك وانزل الحارة. 13 بوت ضدك، والمنطقة بتضيق كل شوية. آخر واحد واقف يكسب.</p>
+  <div class="chars">
+    <button class="char" data-cls="officer">
+      <div class="cicon">👮</div>
+      <div class="cname">ظابط</div>
+      <div class="ctag">درع 45 · مسدس</div>
+      <div class="cdesc">قدرة «دعم»: يكشف الأعداء 5 ثواني ويشفي 25</div>
+    </button>
+    <button class="char" data-cls="thief">
+      <div class="cicon">🥷</div>
+      <div class="cname">حرامي</div>
+      <div class="ctag">أسرع 25% · رشاش</div>
+      <div class="cdesc">قدرة «اختفاء»: البوتات ما بتشوفك 4 ثواني</div>
+    </button>
   </div>
-  <button class="btn" id="startBtn">ابدأ المعركة</button>
+  <div class="hint2">🕹️ حرّك بإيدك الشمال · 🔴 «اضرب» بيمشي لوحده على أقرب عدو · 🛡 زر القدرة</div>
 </div>
 
 <div class="overlay hidden" id="over">
@@ -143,6 +172,14 @@ var WEAPONS={
   smg    :{name:'رشاش', dmg:12, rate:0.085,spread:0.10, mag:30, reload:1.55, speed:1100, pellets:1, color:'#ffd43b', range:560, kb:0},
   rifle  :{name:'بندقية',dmg:29, rate:0.17, spread:0.035,mag:25, reload:1.85, speed:1450, pellets:1, color:'#ff922b', range:950, kb:0},
   shotgun:{name:'شوزن', dmg:11, rate:0.80, spread:0.19, mag:6,  reload:1.85, speed:950,  pellets:6, color:'#ff6b6b', range:430, kb:0}
+};
+
+/* ---------- classes ---------- */
+var CLASSES={
+  officer:{name:'ظابط',hp:110,armor:45,speed:200,weapon:'pistol',reserve:80,
+    ability:'دعم',cd:26},
+  thief:{name:'حرامي',hp:100,armor:0,speed:250,weapon:'smg',reserve:120,
+    ability:'اختفاء',cd:20}
 };
 
 /* ---------- world ---------- */
@@ -194,6 +231,12 @@ function buildMap(){
       }
     }
   }
+  // extra small houses in the gaps
+  for(var hh=0;hh<10;hh++){
+    var hx=rnd(130,WORLD-300), hy=rnd(130,WORLD-300);
+    if(inWall(hx,hy,95)) continue;
+    addBuilding(hx,hy,rnd(130,185),rnd(115,165));
+  }
   // street props: cars + palms
   for(var i=0;i<26;i++){
     var px=rnd(120,WORLD-120), py=rnd(120,WORLD-120);
@@ -217,6 +260,11 @@ function buildMap(){
     if(inWall(x,y,30)) continue;
     loot.push({x:x,y:y,kind:pick(kinds),taken:false,bob:rnd(0,TAU)});
     placed++;
+  }
+  // a crate inside some houses, so entering a building pays off
+  for(var bb=0;bb<buildings.length;bb+=2){
+    var bd=buildings[bb];
+    loot.push({x:bd.x+bd.w/2+rnd(-14,14),y:bd.y+bd.h/2+rnd(-14,14),kind:pick(kinds),taken:false,bob:rnd(0,TAU)});
   }
 }
 
@@ -249,7 +297,7 @@ function makeEnt(x,y,isPlayer,name){
   var e={
     x:x,y:y,r:15,hp:100,maxhp:100,angle:0,isPlayer:isPlayer,dead:false,name:name,
     weapon:'pistol',mag:WEAPONS.pistol.mag,reserve:isPlayer?60:9999,reloading:0,cd:0,
-    vx:0,vy:0,hitFlash:0,kills:0,
+    vx:0,vy:0,hitFlash:0,kills:0,cls:null,armor:0,maxArmor:0,abilityCd:0,revealT:0,stealthT:0,
     // bot ai
     wp:null,think:0,target:null,tdist:1e9,react:0,strafe:1,strafeT:0,skill:rnd(0.7,1.25),burstLeft:0,pauseT:0
   };
@@ -315,10 +363,10 @@ var menuEl=document.getElementById('menu'),overEl=document.getElementById('over'
 var overTitle=document.getElementById('overTitle'),overSub=document.getElementById('overSub');
 var overStats=document.getElementById('overStats'),rankEl=document.getElementById('rank');
 
-function startGame(){
+function startGame(clsId){
   buildMap();
   ents=[];bullets=[];parts=[];
-  kills=0;roundT=0;alive=10;
+  kills=0;roundT=0;alive=14;
   zone={cx:WORLD/2,cy:WORLD/2,r:1450,tr:1450,tx:WORLD/2,ty:WORLD/2,stage:-1,anim:0};
   zone.stage=-1; startShrink(); // stage 0 shrink targets
   zone.r=1450; zone.cx=WORLD/2; zone.cy=WORLD/2;
@@ -327,9 +375,15 @@ function startGame(){
 
   var p=openSpot(null);
   player=makeEnt(p.x,p.y,true,'إنت');
+  var CL=CLASSES[clsId]||CLASSES.officer;
+  player.cls=(clsId==='thief')?'thief':'officer';
+  player.hp=CL.hp; player.maxhp=CL.hp;
+  player.armor=CL.armor; player.maxArmor=CL.armor;
+  player.weapon=CL.weapon; player.mag=WEAPONS[CL.weapon].mag; player.reserve=CL.reserve;
+  player.abilityCd=0; player.revealT=0; player.stealthT=0;
   ents.push(player);
   var bpos=[];
-  for(var i=0;i<9;i++){
+  for(var i=0;i<13;i++){
     var s=null;
     for(var t=0;t<60;t++){
       s=openSpot({x:player.x,y:player.y,d:520});
@@ -340,7 +394,7 @@ function startGame(){
     bpos.push(s);
     ents.push(makeEnt(s.x,s.y,false,'bot'+(i+1)));
   }
-  alive=10;
+  alive=14;
   state='play';
   menuEl.classList.add('hidden');
   overEl.classList.add('hidden');
@@ -417,7 +471,7 @@ function doReload(){
   if(!p||p.dead||state!=='play') return;
   var w=WEAPONS[p.weapon];
   if(p.reloading>0||p.mag>=w.mag||p.reserve<=0) return;
-  p.reloading=w.reload;
+  p.reloading=w.reload*(p.cls==='thief'?0.7:1);
 }
 
 function shoot(ent,spreadMul){
@@ -434,7 +488,8 @@ function shoot(ent,spreadMul){
     var a=ent.angle+rnd(-sp,sp);
     var sp2=w.speed*rnd(0.94,1.06);
     bullets.push({x:ent.x+Math.cos(ent.angle)*18,y:ent.y+Math.sin(ent.angle)*18,
-      vx:Math.cos(a)*sp2,vy:Math.sin(a)*sp2,dmg:w.dmg,life:w.range/w.speed,
+      vx:Math.cos(a)*sp2,vy:Math.sin(a)*sp2,
+      dmg:w.dmg*(ent.isPlayer&&ent.cls==='officer'?1.15:1),life:w.range/w.speed,
       owner:ent,color:w.color});
   }
   if(ent.isPlayer) sfxShoot();
@@ -446,6 +501,10 @@ function damage(e,amount,from){
   if(e.dead) return;
   if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.28;
   if(from&&!from.isPlayer&&e.isPlayer) amount*=0.85;   // bots trade fire slowly so rounds last
+  if(e.isPlayer&&e.armor>0){                            // officer armour soaks most of a hit
+    var abs=Math.min(e.armor,amount*0.7);
+    e.armor-=abs; amount-=abs;
+  }
   e.hp-=amount; e.hitFlash=0.18;
   if(e.isPlayer){ sfxHit(); shake=Math.min(12,shake+3); }
   if(e.hp<=0){
@@ -456,6 +515,24 @@ function damage(e,amount,from){
     if(e.isPlayer) endRound(false);
     else if(alive<=1&&!player.dead) endRound(true);
   }
+}
+
+/* ---------- ability ---------- */
+function useAbility(){
+  var p=player;
+  if(!p||p.dead||state!=='play') return;
+  if(p.abilityCd>0) return;
+  var c=CLASSES[p.cls]||CLASSES.officer;
+  p.abilityCd=c.cd;
+  if(p.cls==='officer'){
+    p.revealT=5;
+    p.hp=Math.min(p.maxhp,p.hp+25);
+    toast('دعم! الأعداء ظهروا و+25 صحة');
+  }else{
+    p.stealthT=4.5;
+    toast('اختفيت! البوتات مش شايفاك');
+  }
+  updateHud();
 }
 
 /* ---------- update ---------- */
@@ -488,7 +565,7 @@ function update(dt){
   if(keys['d']||keys['arrowright']) mx+=1;
   var ml=Math.hypot(mx,my);
   if(ml>1){ mx/=ml; my/=ml; ml=1; }
-  var speed=210;
+  var speed=(CLASSES[p.cls]||CLASSES.officer).speed;
   p.x+=mx*speed*dt; p.y+=my*speed*dt;
   resolve(p);
   if(ml>0.05) p.moveAngle=Math.atan2(my,mx);
@@ -523,6 +600,11 @@ function update(dt){
       }
     }
     if(en.hitFlash>0) en.hitFlash-=dt;
+    if(en.isPlayer){
+      if(en.abilityCd>0) en.abilityCd=Math.max(0,en.abilityCd-dt);
+      if(en.revealT>0) en.revealT-=dt;
+      if(en.stealthT>0) en.stealthT-=dt;
+    }
     if(!en.isPlayer) updateBot(en,dt);
     // zone damage
     var dz=Math.hypot(en.x-zone.cx,en.y-zone.cy);
@@ -622,6 +704,7 @@ function updateBot(b,dt){
     for(var i=0;i<ents.length;i++){
       var e=ents[i];
       if(e===b||e.dead) continue;
+      if(e.isPlayer&&e.stealthT>0) continue;
       var d=dist(b,e);
       if(d<bd&&d<280&&los(b.x,b.y,e.x,e.y)){ bd=d; best=e; }
     }
@@ -693,7 +776,12 @@ function updateHud(){
   var hp=Math.max(0,Math.round(player.hp));
   healthFill.style.width=(hp)+'%';
   healthFill.style.background=hp>60?'linear-gradient(90deg,#37b24d,#82c91e)':(hp>30?'linear-gradient(90deg,#f59f00,#ffd43b)':'linear-gradient(90deg,#c92a2a,#ff6b6b)');
-  healthTxt.textContent=hp;
+  healthTxt.textContent=hp+(player.armor>0?('  🛡'+Math.round(player.armor)):'');
+  var af=document.getElementById('armorFill');
+  af.style.width=(player.maxArmor>0?(player.armor/player.maxArmor*100):0)+'%';
+  var ab=document.getElementById('ability');
+  if(player.abilityCd>0){ ab.textContent=Math.ceil(player.abilityCd)+''; ab.style.opacity=.5; }
+  else { ab.textContent=(CLASSES[player.cls]||CLASSES.officer).ability; ab.style.opacity=1; }
   if(toastT>0){ toastT-=1/60; if(toastT<=0) toastEl.style.opacity=0; }
 }
 
@@ -829,9 +917,10 @@ function draw(){
     ctx.fillStyle='rgba(0,0,0,.4)';
     ctx.beginPath(); ctx.ellipse(e2.x+3,e2.y+5,e2.r*0.95,e2.r*0.65,0,0,TAU); ctx.fill();
     // body
-    ctx.fillStyle=e2.hitFlash>0?'#ffffff':(e2.isPlayer?'#37b24d':'#e03131');
+    ctx.globalAlpha=(e2.isPlayer&&e2.stealthT>0)?0.45:1;
+    ctx.fillStyle=e2.hitFlash>0?'#ffffff':(e2.isPlayer?(e2.cls==='thief'?'#9c36b5':'#f2b705'):'#e03131');
     ctx.beginPath(); ctx.arc(e2.x,e2.y,e2.r,0,TAU); ctx.fill();
-    ctx.strokeStyle=e2.isPlayer?'#8ce99a':'#ff8787'; ctx.lineWidth=2.5;
+    ctx.strokeStyle=e2.isPlayer?'#ffe066':'#ff8787'; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.arc(e2.x,e2.y,e2.r,0,TAU); ctx.stroke();
     // gun direction
     ctx.strokeStyle='#f1f3f5'; ctx.lineWidth=5; ctx.lineCap='round';
@@ -845,8 +934,15 @@ function draw(){
       ctx.fillRect(e2.x-bw/2,e2.y-e2.r-13,bw*(e2.hp/100),5);
     }
     if(e2.isPlayer){
-      ctx.strokeStyle='rgba(140,233,154,.35)'; ctx.lineWidth=2;
+      ctx.strokeStyle='rgba(255,224,102,.35)'; ctx.lineWidth=2;
       ctx.beginPath(); ctx.arc(e2.x,e2.y,e2.r+8,0,TAU); ctx.stroke();
+      ctx.globalAlpha=1;
+    }
+    if(!e2.isPlayer&&player&&player.revealT>0){
+      ctx.strokeStyle='rgba(255,90,90,.9)'; ctx.lineWidth=2.5;
+      ctx.beginPath(); ctx.arc(e2.x,e2.y,e2.r+11,0,TAU); ctx.stroke();
+      ctx.fillStyle='rgba(255,90,90,.9)'; ctx.font='bold 11px system-ui'; ctx.textAlign='center';
+      ctx.fillText('!',e2.x,e2.y-e2.r-16);
     }
   }
 
@@ -908,15 +1004,22 @@ function loop(now){
 }
 
 /* ---------- buttons ---------- */
-document.getElementById('startBtn').addEventListener('click',function(){ ac(); startGame(); });
-document.getElementById('againBtn').addEventListener('click',function(){ startGame(); });
+var charBtns=document.querySelectorAll('.char');
+for(var ci=0;ci<charBtns.length;ci++){
+  charBtns[ci].addEventListener('click',function(e){ ac(); startGame(this.getAttribute('data-cls')); });
+}
+document.getElementById('ability').addEventListener('pointerdown',function(e){ e.preventDefault(); useAbility(); });
+document.getElementById('againBtn').addEventListener('click',function(){ startGame(player&&player.cls?player.cls:'officer'); });
 
 // debug hooks (used for automated testing)
 window.__game={
   start:startGame,
+  ability:useAbility,
+  cls:function(){ return player?player.cls:null; },
+  armor:function(){ return player?player.armor:0; },
   win:function(){ for(var i=0;i<ents.length;i++){ if(!ents[i].isPlayer) ents[i].dead=true; } alive=1; endRound(true); },
   lose:function(){ damage(player,999,null); },
-  stats:function(){ return {state:state,alive:alive,kills:kills,hp:player&&player.hp,px:player&&player.x,py:player&&player.y,zoneR:zone.r,bullets:bullets.length}; },
+  stats:function(){ return {state:state,cls:player&&player.cls,alive:alive,kills:kills,hp:player&&player.hp,armor:player&&player.armor,px:player&&player.x,py:player&&player.y,zoneR:zone.r,bullets:bullets.length}; },
   move:function(dx,dy){ if(player){ player.x+=dx; player.y+=dy; resolve(player); } },
   fire:function(t){ firing=!!t; },
   ents:function(){ return ents.map(function(e){return {x:Math.round(e.x),y:Math.round(e.y),hp:Math.round(e.hp),dead:e.dead,p:e.isPlayer};}); }
