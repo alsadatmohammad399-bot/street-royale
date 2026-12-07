@@ -689,6 +689,9 @@ function update(dt){
   // camera
   cam.x+=(p.x-cam.x)*Math.min(1,dt*7);
   cam.y+=(p.y-cam.y)*Math.min(1,dt*7);
+  var hw2=CW/2/S, hh2=CH/2/S;
+  cam.x=(WORLD>hw2*2)?clamp(cam.x,hw2,WORLD-hw2):WORLD/2;
+  cam.y=(WORLD>hh2*2)?clamp(cam.y,hh2,WORLD-hh2):WORLD/2;
   if(shake>0) shake=Math.max(0,shake-dt*26);
 
   updateHud();
@@ -1012,12 +1015,18 @@ function draw(){
     ctx.fillStyle='rgba(255,255,255,.35)'; ctx.fill();
   }
 
-  // off-screen enemy arrows
+  // off-screen enemy arrows (nearest 5 only)
+  var offs=[];
   for(var ai=0;ai<ents.length;ai++){
     var ea=ents[ai];
     if(ea.dead||ea.isPlayer) continue;
     var sx=(ea.x-cam.x)*S+CW/2, sy=(ea.y-cam.y)*S+CH/2;
     if(sx>10&&sx<CW-10&&sy>10&&sy<CH-10) continue;
+    offs.push({e:ea,d:Math.hypot(ea.x-cam.x,ea.y-cam.y)});
+  }
+  offs.sort(function(a1,b1){return a1.d-b1.d;});
+  for(var ao=0;ao<Math.min(5,offs.length);ao++){
+    var ea=offs[ao].e;
     var ang3=Math.atan2(ea.y-cam.y,ea.x-cam.x);
     var rx=CW/2+Math.cos(ang3)*(Math.min(CW,CH)/2-26);
     var ry=CH/2+Math.sin(ang3)*(Math.min(CW,CH)/2-26);
