@@ -363,8 +363,8 @@ var STAGES=[
 ];
 
 function startShrink(){
-  zone.stage++;
   var st=STAGES[Math.min(zone.stage,STAGES.length-1)];
+  zone.stage++;
   var nr=1450*st.r;
   var maxOff=Math.max(0,zone.r-nr-40);
   var a=rnd(0,TAU), d=rnd(0,maxOff);
@@ -402,11 +402,7 @@ function startGame(clsId){
   buildMap();
   ents=[];bullets=[];parts=[];
   kills=0;roundT=0;alive=14;
-  zone={cx:WORLD/2,cy:WORLD/2,r:1450,tr:1450,tx:WORLD/2,ty:WORLD/2,stage:-1,anim:0};
-  zone.stage=-1; startShrink(); // stage 0 shrink targets
-  zone.r=1450; zone.cx=WORLD/2; zone.cy=WORLD/2;
-  // reset to full circle then let stages handle
-  zone.tr=1450; zone.tx=WORLD/2; zone.ty=WORLD/2; zone.stage=0;
+  zone={cx:WORLD/2,cy:WORLD/2,r:1450,tr:1450,tx:WORLD/2,ty:WORLD/2,stage:0,anim:0};
 
   var p=openSpot(null);
   player=makeEnt(p.x,p.y,true,'إنت');
@@ -534,7 +530,7 @@ function shoot(ent,spreadMul){
 
 function damage(e,amount,from){
   if(e.dead) return;
-  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.28;
+  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.6;
   if(from&&!from.isPlayer&&e.isPlayer) amount*=0.85;   // bots trade fire slowly so rounds last
   if(e.isPlayer&&e.armor>0){                            // officer armour soaks most of a hit
     var abs=Math.min(e.armor,amount*0.7);
