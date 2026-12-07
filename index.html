@@ -337,7 +337,7 @@ function makeEnt(x,y,isPlayer,name){
     wp:null,think:0,target:null,tdist:1e9,react:0,strafe:1,strafeT:0,skill:rnd(0.7,1.25),burstLeft:0,pauseT:0
   };
   if(!isPlayer){
-    e.hp=120; e.maxhp=120;
+    e.hp=130; e.maxhp=130;
     var w=pick(['pistol','smg','smg','rifle','shotgun']);
     e.weapon=w; e.mag=WEAPONS[w].mag; e.skill=rnd(0.65,1.15);
   }
@@ -530,7 +530,7 @@ function shoot(ent,spreadMul){
 
 function damage(e,amount,from){
   if(e.dead) return;
-  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.6;
+  if(from&&!from.isPlayer&&!e.isPlayer) amount*=0.7;
   if(from&&!from.isPlayer&&e.isPlayer) amount*=0.85;   // bots trade fire slowly so rounds last
   if(e.isPlayer&&e.armor>0){                            // officer armour soaks most of a hit
     var abs=Math.min(e.armor,amount*0.7);
