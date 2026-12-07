@@ -1088,7 +1088,7 @@ window.__game={
   armor:function(){ return player?player.armor:0; },
   win:function(){ for(var i=0;i<ents.length;i++){ if(!ents[i].isPlayer) ents[i].dead=true; } alive=1; endRound(true); },
   lose:function(){ damage(player,999,null); },
-  stats:function(){ return {state:state,cls:player&&player.cls,alive:alive,kills:kills,hp:player&&player.hp,armor:player&&player.armor,px:player&&player.x,py:player&&player.y,zoneR:zone.r,bullets:bullets.length}; },
+  stats:function(){ return {t:Math.round(roundT*10)/10,stage:zone.stage,state:state,cls:player&&player.cls,alive:alive,kills:kills,hp:player&&player.hp,armor:player&&player.armor,px:player&&player.x,py:player&&player.y,zoneR:zone.r,bullets:bullets.length}; },
   move:function(dx,dy){ if(player){ player.x+=dx; player.y+=dy; resolve(player); } },
   fire:function(t){ firing=!!t; },
   ents:function(){ return ents.map(function(e){return {x:Math.round(e.x),y:Math.round(e.y),hp:Math.round(e.hp),dead:e.dead,p:e.isPlayer};}); }
