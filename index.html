@@ -85,10 +85,45 @@ html,body{margin:0;padding:0;height:100%;overflow:hidden;background:#0b0b12;
 #armorBar{height:7px;border-radius:6px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.18);
   overflow:hidden;margin-top:4px}
 #armorFill{height:100%;width:0%;background:linear-gradient(90deg,#4dabf7,#74c0fc)}
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;background:radial-gradient(circle at 50% 35%,#1d2a1b,#07090a 70%);
+  transition:opacity .5s}
+#splash.gone{opacity:0;pointer-events:none}
+.splashLogo{font-size:52px;font-weight:900;letter-spacing:-2px;
+  background:linear-gradient(180deg,#ffe066,#f08c00);-webkit-background-clip:text;background-clip:text;color:transparent}
+.splashSub{font-size:13px;color:#adb5bd;margin-top:6px;letter-spacing:1px}
+.splashBar{width:150px;height:5px;border-radius:4px;background:rgba(255,255,255,.12);margin-top:26px;overflow:hidden}
+.splashBar i{display:block;height:100%;width:40%;border-radius:4px;background:#ffd43b;
+  animation:load 1s ease-in-out infinite}
+@keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+.overlay{overflow:auto}
+@media (max-height:520px){
+  .title{font-size:30px;margin-bottom:2px}
+  .sub{font-size:12px;margin-bottom:10px;max-width:430px;line-height:1.5}
+  .chars{margin-bottom:10px;max-width:430px}
+  .char{padding:9px 8px;gap:3px}
+  .cicon{font-size:24px}
+  .cname{font-size:16px}
+  .ctag{font-size:10px}
+  .cdesc{font-size:10px;line-height:1.35}
+  .hint2{font-size:10px}
+  #overTitle{font-size:28px}
+  #overSub{font-size:13px}
+  #overStats{font-size:12px;margin-bottom:12px;line-height:1.6}
+  .btn{padding:11px 26px;font-size:16px}
+  #fire{width:74px;height:74px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));font-size:15px}
+  #reload{width:52px;height:52px;right:96px;bottom:calc(22px + env(safe-area-inset-bottom));font-size:19px}
+  #ability{width:56px;height:56px;right:12px;bottom:calc(94px + env(safe-area-inset-bottom));font-size:11px}
+  #healthWrap{width:120px;left:12px;bottom:calc(14px + env(safe-area-inset-bottom))}
+  #weaponTxt{left:12px;bottom:calc(56px + env(safe-area-inset-bottom));font-size:12px}
+  #hint{bottom:calc(104px + env(safe-area-inset-bottom));font-size:11px}
+}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="splash"><div class="splashLogo">Ghazalo</div><div class="splashSub">شوارع المعركة</div>
+  <div class="splashBar"><i></i></div></div>
 
 <div class="hud">
   <div class="topbar">
@@ -1001,6 +1036,35 @@ function loop(now){
   update(dt);
   draw();
   requestAnimationFrame(loop);
+}
+
+/* ---------- landscape + splash ---------- */
+var landscapeAsked=false;
+function goLandscape(){
+  if(landscapeAsked) return;
+  landscapeAsked=true;
+  try{
+    var el=document.documentElement;
+    if(el.requestFullscreen){ var pr=el.requestFullscreen({navigationUI:'hide'}); if(pr&&pr.catch) pr.catch(function(){}); }
+  }catch(e){}
+  try{
+    if(screen.orientation&&screen.orientation.lock){
+      var p2=screen.orientation.lock('landscape'); if(p2&&p2.catch) p2.catch(function(){});
+    }
+  }catch(e){}
+}
+document.addEventListener('pointerdown',function(){ goLandscape(); },{once:true});
+window.addEventListener('load',function(){
+  setTimeout(function(){
+    var sp=document.getElementById('splash');
+    if(sp){ sp.className='gone'; setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },600); }
+  },600);
+});
+if(document.readyState==='complete'){
+  setTimeout(function(){
+    var sp=document.getElementById('splash');
+    if(sp){ sp.className='gone'; setTimeout(function(){ if(sp.parentNode) sp.parentNode.removeChild(sp); },600); }
+  },600);
 }
 
 /* ---------- buttons ---------- */
